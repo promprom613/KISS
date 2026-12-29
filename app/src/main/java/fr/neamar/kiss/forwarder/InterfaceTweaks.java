@@ -61,6 +61,7 @@ public class InterfaceTweaks extends Forwarder {
         }
 
         UIColors.applyOverlay(act, prefs);
+        act.getTheme().applyStyle(R.style.OverlayP3xBlack, true);
 
         switch (prefs.getString("results-size", "")) {
             case "smallest":
@@ -106,6 +107,8 @@ public class InterfaceTweaks extends Forwarder {
         }
         UIColors.applyAccentColor(act);
         UIColors.updateThemePrimaryColor(act);
+        act.getTheme().applyStyle(R.style.OverlayP3xBlack, true);
+        act.getTheme().applyStyle(R.style.OverlayP3xBlackScreen, true);
         applySystemBarInsets(act.getWindow().getDecorView());
     }
 

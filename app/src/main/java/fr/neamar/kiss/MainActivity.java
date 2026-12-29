@@ -651,7 +651,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             dismissPopup();
             return true;
         }
-        if (p3xHomeSwipe(ev)) {
+        if (p3xSideClose(ev) || p3xHomeSwipe(ev)) {
             return true;
         }
         return super.dispatchTouchEvent(ev);
@@ -819,6 +819,33 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         return v.isShown() && v.getGlobalVisibleRect(r) && r.contains((int) ev.getRawX(), (int) ev.getRawY());
     }
 
+    private boolean p3xSideTap;
+
+    private boolean p3xSideClose(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            p3xSideTap = mPopup == null && isViewingAllApps() && !p3xLandscape()
+                    && ev.getX() > getWindow().getDecorView().getWidth() * 0.75f;
+            p3xDownX = ev.getX();
+            p3xDownY = ev.getY();
+        } else if (p3xSideTap) {
+            int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+            if (ev.getPointerCount() > 1 || Math.abs(ev.getX() - p3xDownX) > slop || Math.abs(ev.getY() - p3xDownY) > slop) {
+                p3xSideTap = false;
+            } else if (action == MotionEvent.ACTION_UP
+                    && ev.getEventTime() - ev.getDownTime() < android.view.ViewConfiguration.getLongPressTimeout()) {
+                p3xSideTap = false;
+                MotionEvent cancel = MotionEvent.obtain(ev);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+                displayKissBar(false);
+                return true;
+            }
+        }
+        return false;
+    }
+
     // prom3x: home swipes are read before any widget or view can swallow them
     private boolean p3xHomeSwipe(MotionEvent ev) {
         int action = ev.getActionMasked();
@@ -873,8 +900,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             lp.setMargins(0, lp.topMargin, 0, 0);
             lp.setMarginStart(0);
             lp.setMarginEnd(0);
-            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), 0, p3xRight, 0);
             int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.18f);
+            list.setClipToPadding(false);
+            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), height, p3xRight, height);
             for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
                 View fade = findViewById(id);
                 fade.getLayoutParams().height = height;
