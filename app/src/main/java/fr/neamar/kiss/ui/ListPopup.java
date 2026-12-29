@@ -1,5 +1,6 @@
 package fr.neamar.kiss.ui;
 
+import androidx.core.content.ContextCompat;
 import android.content.Context;
 import android.database.DataSetObserver;
 import android.graphics.Rect;
@@ -27,6 +28,9 @@ public class ListPopup extends PopupWindow {
 
     public ListPopup(Context context) {
         super(context, null, android.R.attr.popupMenuStyle);
+        // prom3x: black, rounded, no animation
+        setBackgroundDrawable(ContextCompat.getDrawable(context, fr.neamar.kiss.R.drawable.p3x_round));
+        setAnimationStyle(0);
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         ScrollView scrollView = new ScrollView(context);
@@ -170,19 +174,19 @@ public class ListPopup extends PopupWindow {
         if (distanceToBottom > linearLayout.getMeasuredHeight()) {
             // show below anchor
             yOffset = relativeAnchorPos;
-            setAnimationStyle(R.style.PopupAnimationTop);
+            setAnimationStyle(0);
         } else if (distanceToBottom >= distanceToTop) {
             // show below anchor with scroll depending on menu height
             yOffset = relativeAnchorPos;
             int menuHeight = Math.min(distanceToBottom, linearLayout.getMeasuredHeight());
             setHeight(menuHeight);
-            setAnimationStyle(R.style.PopupAnimationTop);
+            setAnimationStyle(0);
         } else {
             // show above anchor with scroll depending on menu height
             int menuHeight = Math.min(distanceToTop, linearLayout.getMeasuredHeight());
             yOffset = relativeAnchorPos - menuHeight;
             setHeight(menuHeight);
-            setAnimationStyle(R.style.PopupAnimationBottom);
+            setAnimationStyle(0);
         }
 
         showAsDropDown(anchor, xOffset, yOffset);

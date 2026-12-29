@@ -394,6 +394,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         }
 
         forwarderManager.onCreateContextMenu(menu);
+
+        p3xShowMenu(menu);
+        menu.clear(); // an empty context menu is never shown by the system
     }
 
     @Override
@@ -821,6 +824,41 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     private boolean p3xSideTap;
 
+    private void p3xShowMenu(Menu menu) {
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(0, p3xDp(10), 0, p3xDp(10));
+        box.setBackgroundResource(R.drawable.p3x_round);
+        for (int i = 0; i < menu.size(); i++) {
+            final MenuItem item = menu.getItem(i);
+            if (!item.isVisible()) {
+                continue;
+            }
+            android.widget.TextView row = new android.widget.TextView(this);
+            row.setText(item.getTitle());
+            row.setTextColor(0xFFFFFFFF);
+            row.setTextSize(17);
+            row.setPadding(p3xDp(24), p3xDp(13), p3xDp(24), p3xDp(13));
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                onOptionsItemSelected(item);
+            });
+            box.addView(row);
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        dialog.setContentView(scroll);
+        android.view.Window window = dialog.getWindow();
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setWindowAnimations(0);
+        dialog.show();
+        window.setLayout(Math.min(p3xDp(340), (int) (getResources().getDisplayMetrics().widthPixels * 0.87f)),
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
     private boolean p3xSideClose(MotionEvent ev) {
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
@@ -902,7 +940,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             lp.setMarginEnd(0);
             int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.18f);
             list.setClipToPadding(false);
-            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), height, p3xRight, height);
+            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), height, p3xRight, height / 4);
             for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
                 View fade = findViewById(id);
                 fade.getLayoutParams().height = height;
