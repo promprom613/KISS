@@ -55,7 +55,12 @@ public class SearchHandler {
                 resetRunningSearch();
             }
         });
-        runningSearch.executeOnExecutor(Searcher.SEARCH_THREAD);
+        // prom3x: these read data already in memory, no need to wait a few frames for them
+        if (type == Searcher.Type.APPLICATION || type == Searcher.Type.NULL || type == Searcher.Type.HISTORY) {
+            runningSearch.p3xRunNow();
+        } else {
+            runningSearch.executeOnExecutor(Searcher.SEARCH_THREAD);
+        }
     }
 
     /**

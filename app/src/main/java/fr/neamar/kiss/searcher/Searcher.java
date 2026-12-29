@@ -109,6 +109,14 @@ public abstract class Searcher extends AsyncTask<Void, Result<?>, Void> {
         displayActivityLoader();
     }
 
+    /**
+     * prom3x: run on the UI thread, so the list and the bars change in the same frame
+     */
+    void p3xRunNow() {
+        doInBackground();
+        onPostExecute(null);
+    }
+
     protected void displayActivityLoader() {
         MainActivity activity = activityWeakReference.get();
         if (activity == null)

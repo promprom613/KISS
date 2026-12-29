@@ -512,6 +512,14 @@ public class IconsHandler {
 
     private final LruCache<String, Drawable.ConstantState> p3xMemCache = new LruCache<>(400);
 
+    /**
+     * prom3x: memory cache only, never blocks. Null if not cached yet.
+     */
+    public Drawable p3xPeek(ComponentName name, UserHandle userHandle) {
+        Drawable.ConstantState cs = p3xMemCache.get(AppPojo.getComponentName(name.getPackageName(), name.getClassName(), userHandle));
+        return cs == null ? null : cs.newDrawable(ctx.getResources());
+    }
+
     private void p3xMemPut(String key, Drawable d) {
         Drawable.ConstantState cs = d.getConstantState();
         if (cs != null) {

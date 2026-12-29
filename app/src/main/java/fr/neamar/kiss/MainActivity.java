@@ -744,10 +744,16 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             findViewById(R.id.fadeTop).setVisibility(View.VISIBLE);
             findViewById(R.id.fadeBottom).setVisibility(View.VISIBLE);
 
+            p3xFullScreenList(true);
+
             // No alphabet scrollbar
             list.setFastScrollEnabled(false);
         } else {
+            boolean p3xWasOpen = isDisplayingKissBar;
             isDisplayingKissBar = false;
+            if (p3xWasOpen) {
+                p3xFullScreenList(false);
+            }
             findViewById(R.id.fadeTop).setVisibility(View.GONE);
             findViewById(R.id.fadeBottom).setVisibility(View.GONE);
             if (p3xBarsHidden) {
@@ -765,9 +771,45 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             // Do not display the alphabetical scrollbar (#926)
             // They only make sense when displaying apps alphabetically, not for searching
             list.setFastScrollEnabled(false);
+
+            // prom3x: drop the app rows now, before the home screen is drawn
+            if (p3xWasOpen) {
+                updateSearchRecords(false, searchEditText.getText().toString());
+            }
         }
 
         forwarderManager.onDisplayKissBar(display);
+    }
+
+    private int p3xLeft, p3xRight, p3xBottom;
+
+    // prom3x: library goes edge to edge (rows stay put), fades scale with the screen height
+    private void p3xFullScreenList(boolean full) {
+        View result = findViewById(R.id.resultLayout);
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) result.getLayoutParams();
+        if (full) {
+            if (lp.leftMargin != 0 || lp.bottomMargin != 0) {
+                p3xLeft = lp.leftMargin;
+                p3xRight = lp.rightMargin;
+                p3xBottom = lp.bottomMargin;
+            }
+            lp.setMargins(0, lp.topMargin, 0, 0);
+            lp.setMarginStart(0);
+            lp.setMarginEnd(0);
+            list.setPadding(p3xLeft, 0, p3xRight, 0);
+            int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.18f);
+            for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
+                View fade = findViewById(id);
+                fade.getLayoutParams().height = height;
+                fade.requestLayout();
+            }
+        } else {
+            lp.setMargins(p3xLeft, lp.topMargin, p3xRight, p3xBottom);
+            lp.setMarginStart(p3xLeft);
+            lp.setMarginEnd(p3xRight);
+            list.setPadding(0, 0, 0, 0);
+        }
+        result.setLayoutParams(lp);
     }
 
     public void updateSearchRecords() {

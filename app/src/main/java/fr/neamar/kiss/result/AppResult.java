@@ -70,6 +70,10 @@ public class AppResult extends ResultWithTags<AppPojo> {
 
         final ImageView appIcon = view.findViewById(R.id.item_app_icon);
         if (!isHideIcons(context)) {
+            // prom3x: cached icons appear with the row, not one frame later
+            if (icon == null) {
+                icon = KissApplication.getApplication(context).getIconsHandler().p3xPeek(getClassName(), pojo.userHandle);
+            }
             this.setAsyncDrawable(appIcon);
         } else {
             appIcon.setImageDrawable(null);
