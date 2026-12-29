@@ -146,12 +146,12 @@ public class ExperienceTweaks extends Forwarder {
 
             @Override
             public boolean onScroll(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
-                if (e1 == null || p3xFired) {
+                if (e1 == null || p3xFired || mainActivity.p3xOnHome()) {
                     return false;
                 }
                 float dy = e2.getY() - e1.getY();
                 float dx = e2.getX() - e1.getX();
-                float threshold = 40f * mainActivity.getResources().getDisplayMetrics().density;
+                float threshold = 16f * mainActivity.getResources().getDisplayMetrics().density;
                 String key = null;
                 if (Math.abs(dy) > threshold && Math.abs(dy) > Math.abs(dx) * 1.5f) {
                     key = dy > 0 ? "gesture-down" : "gesture-up";
@@ -180,7 +180,7 @@ public class ExperienceTweaks extends Forwarder {
 
             @Override
             public boolean onFling(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float velocityX, float velocityY) {
-                if (e1 == null) {
+                if (e1 == null || mainActivity.p3xOnHome()) {
                     return false;
                 }
                 if (p3xFired) {
@@ -204,66 +204,6 @@ public class ExperienceTweaks extends Forwarder {
                 return true;
             }
 
-            private void doAction(String source, String action) {
-                switch (action) {
-                    case "display-notifications":
-                        displayNotificationDrawer();
-                        break;
-                    case "display-quicksettings":
-                        displayQuickSettings();
-                        break;
-                    case "display-keyboard":
-                        mainActivity.showKeyboard();
-                        break;
-                    case "hide-keyboard":
-                        mainActivity.hideKeyboard();
-                        break;
-                    case "display-apps":
-                        if (mainActivity.isViewingSearchResults()) {
-                            mainActivity.displayKissBar(true);
-                        }
-                        break;
-                    case "display-history":
-                        // if minimalistic mode is enabled,
-                        if (isMinimalisticModeEnabled()) {
-                            // and we're currently in minimalistic mode with no results,
-                            // and we're not looking at the app list
-                            if (mainActivity.isViewingSearchResults() && TextUtils.isEmpty(mainActivity.searchEditText.getText())) {
-                                if (mainActivity.adapter == null || mainActivity.adapter.isEmpty()) {
-                                    mainActivity.showHistory();
-                                }
-                            }
-                        }
-
-                        if (isMinimalisticModeEnabledForFavorites()) {
-                            mainActivity.setFavoritesBarVisible(true);
-                        }
-                        break;
-                    case "display-favorites":
-                        // Not provided as an option for the gestures, but useful if you only want to display favorites on tap,
-                        // not history.
-                        mainActivity.setFavoritesBarVisible(true);
-                        break;
-                    case "display-menu":
-                        mainActivity.openContextMenu(mainActivity.menuButton);
-                        break;
-                    case "go-to-homescreen":
-                        mainActivity.displayKissBar(false);
-                        if (!shouldShowKeyboard()) {
-                            mainActivity.hideKeyboard();
-                        }
-                        break;
-                    case "launch-pojo": {
-                        String launchId = prefs.getString(source + "-launch-id", "");
-                        Pojo item = KissApplication.getApplication(mainActivity).getDataHandler().getItemById(launchId);
-                        if (item != null) {
-                            Result<?> result = Result.fromPojo(mainActivity, item);
-                            result.fastLaunch(mainActivity, ExperienceTweaks.this.mainEmptyView);
-                        }
-                        break;
-                    }
-                }
-            }
 
             /**
              * Are we allowed to run our AccessibilityService?
@@ -326,6 +266,73 @@ public class ExperienceTweaks extends Forwarder {
             ((ImageView) mainActivity.launcherButton).setImageBitmap(null);
             mainActivity.menuButton.setImageBitmap(null);
         }
+    }
+
+    private void doAction(String source, String action) {
+        switch (action) {
+            case "display-notifications":
+                displayNotificationDrawer();
+                break;
+            case "display-quicksettings":
+                displayQuickSettings();
+                break;
+            case "display-keyboard":
+                mainActivity.showKeyboard();
+                break;
+            case "hide-keyboard":
+                mainActivity.hideKeyboard();
+                break;
+            case "display-apps":
+                if (mainActivity.isViewingSearchResults()) {
+                    mainActivity.displayKissBar(true);
+                }
+                break;
+            case "display-history":
+                // if minimalistic mode is enabled,
+                if (isMinimalisticModeEnabled()) {
+                    // and we're currently in minimalistic mode with no results,
+                    // and we're not looking at the app list
+                    if (mainActivity.isViewingSearchResults() && TextUtils.isEmpty(mainActivity.searchEditText.getText())) {
+                        if (mainActivity.adapter == null || mainActivity.adapter.isEmpty()) {
+                            mainActivity.showHistory();
+                        }
+                    }
+                }
+
+                if (isMinimalisticModeEnabledForFavorites()) {
+                    mainActivity.setFavoritesBarVisible(true);
+                }
+                break;
+            case "display-favorites":
+                // Not provided as an option for the gestures, but useful if you only want to display favorites on tap,
+                // not history.
+                mainActivity.setFavoritesBarVisible(true);
+                break;
+            case "display-menu":
+                mainActivity.openContextMenu(mainActivity.menuButton);
+                break;
+            case "go-to-homescreen":
+                mainActivity.displayKissBar(false);
+                if (!shouldShowKeyboard()) {
+                    mainActivity.hideKeyboard();
+                }
+                break;
+            case "launch-pojo": {
+                String launchId = prefs.getString(source + "-launch-id", "");
+                Pojo item = KissApplication.getApplication(mainActivity).getDataHandler().getItemById(launchId);
+                if (item != null) {
+                    Result<?> result = Result.fromPojo(mainActivity, item);
+                    result.fastLaunch(mainActivity, ExperienceTweaks.this.mainEmptyView);
+                }
+                break;
+            }
+        }
+    }
+
+    void p3xSwipe(String key) {
+        String def = key.equals("gesture-down") ? "display-notifications"
+                : key.equals("gesture-up") ? "display-keyboard" : "display-apps";
+        doAction(key, prefs.getString(key, def));
     }
 
     void onTouch(MotionEvent event) {

@@ -91,6 +91,10 @@ public class ForwarderManager extends Forwarder {
         widgetsForwarder.onCreateContextMenu(menu);
     }
 
+    public void p3xSwipe(String key) {
+        experienceTweaks.p3xSwipe(key);
+    }
+
     public boolean onTouch(View view, MotionEvent event) {
         experienceTweaks.onTouch(event);
         return liveWallpaperForwarder.onTouch(view, event);

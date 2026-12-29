@@ -44,16 +44,29 @@ public class ApplicationsSearcher extends Searcher {
         // add apps
         List<AppPojo> pojos = KissApplication.getApplication(activity).getDataHandler().getApplicationsWithoutExcluded();
         if (pojos != null) {
-            this.addResults(getPojosWithoutFavorites(pojos, excludedFavoriteIds));
+            this.addResults(p3xFilter(activity, getPojosWithoutFavorites(pojos, excludedFavoriteIds)));
         }
 
         // add pinned shortcuts (PWA, ...)
         List<ShortcutPojo> shortcuts = KissApplication.getApplication(activity).getDataHandler().getPinnedShortcuts();
         if (shortcuts != null) {
-            this.addResults(getPojosWithoutFavorites(shortcuts, excludedFavoriteIds));
+            this.addResults(p3xFilter(activity, getPojosWithoutFavorites(shortcuts, excludedFavoriteIds)));
         }
 
         return null;
+    }
+
+    // prom3x: "other profile apps" live on their own screen only
+    private <T extends Pojo> List<T> p3xFilter(MainActivity activity, List<T> pojos) {
+        Set<String> other = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+                .getStringSet("p3x-other", java.util.Collections.emptySet());
+        List<T> out = new ArrayList<>(pojos.size());
+        for (T pojo : pojos) {
+            if (other.contains(pojo.id) == activity.p3xOther) {
+                out.add(pojo);
+            }
+        }
+        return out;
     }
 
     @Override

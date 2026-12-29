@@ -266,6 +266,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
         // Add touch listener for history popup to root view
         findViewById(android.R.id.content).setOnTouchListener(this);
+        if (p3xLandscape()) {
+            findViewById(R.id.externalFavoriteBar).setTranslationY(p3xDp(24));
+        }
 
         // add history popup touch listener to empty view (prevents it from not working there)
         this.emptyListView.setOnTouchListener(this);
@@ -545,7 +548,15 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         }
 
         int itemId = item.getItemId();
-        if (itemId == R.id.settings) {
+        if (itemId == R.id.p3x_other) {
+            if (prefs.getStringSet("p3x-other", java.util.Collections.emptySet()).isEmpty()) {
+                Toast.makeText(this, R.string.p3x_other_empty, Toast.LENGTH_LONG).show();
+            } else {
+                p3xOther = true;
+                displayKissBar(true);
+            }
+            return true;
+        } else if (itemId == R.id.settings) {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
             return true;
         } else if (itemId == R.id.wallpaper) {
@@ -638,6 +649,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         }
         if (mPopup != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
             dismissPopup();
+            return true;
+        }
+        if (p3xHomeSwipe(ev)) {
             return true;
         }
         return super.dispatchTouchEvent(ev);
@@ -751,6 +765,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         } else {
             boolean p3xWasOpen = isDisplayingKissBar;
             isDisplayingKissBar = false;
+            p3xOther = false;
             if (p3xWasOpen) {
                 p3xFullScreenList(false);
             }
@@ -782,6 +797,68 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     }
 
     private int p3xLeft, p3xRight, p3xBottom;
+    /** True while the list shows only the "other profile apps" */
+    public boolean p3xOther = false;
+    private float p3xDownX, p3xDownY;
+    private boolean p3xTracking, p3xSwiped;
+
+    private boolean p3xLandscape() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private int p3xDp(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
+    }
+
+    public boolean p3xOnHome() {
+        return !isViewingAllApps() && (adapter == null || adapter.isEmpty());
+    }
+
+    private boolean p3xInside(View v, MotionEvent ev) {
+        Rect r = new Rect();
+        return v.isShown() && v.getGlobalVisibleRect(r) && r.contains((int) ev.getRawX(), (int) ev.getRawY());
+    }
+
+    // prom3x: home swipes are read before any widget or view can swallow them
+    private boolean p3xHomeSwipe(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            p3xSwiped = false;
+            p3xDownX = ev.getX();
+            p3xDownY = ev.getY();
+            p3xTracking = p3xOnHome() && !p3xInside(favoritesBar, ev) && !p3xInside(findViewById(R.id.searchEditLayout), ev);
+            return false;
+        }
+        if (p3xSwiped) {
+            return true;
+        }
+        if (!p3xTracking || ev.getPointerCount() > 1) {
+            p3xTracking = false;
+            return false;
+        }
+        if (action != MotionEvent.ACTION_MOVE) {
+            return false;
+        }
+        float dx = ev.getX() - p3xDownX;
+        float dy = ev.getY() - p3xDownY;
+        float threshold = p3xDp(16);
+        String key = null;
+        if (Math.abs(dy) > threshold && Math.abs(dy) > Math.abs(dx) * 1.5f) {
+            key = dy > 0 ? "gesture-down" : "gesture-up";
+        } else if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+            key = dx > 0 ? "gesture-right" : "gesture-left";
+        }
+        if (key == null) {
+            return false;
+        }
+        p3xSwiped = true;
+        MotionEvent cancel = MotionEvent.obtain(ev);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+        forwarderManager.p3xSwipe(key);
+        return true;
+    }
 
     // prom3x: library goes edge to edge (rows stay put), fades scale with the screen height
     private void p3xFullScreenList(boolean full) {
@@ -796,7 +873,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             lp.setMargins(0, lp.topMargin, 0, 0);
             lp.setMarginStart(0);
             lp.setMarginEnd(0);
-            list.setPadding(p3xLeft, 0, p3xRight, 0);
+            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), 0, p3xRight, 0);
             int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.18f);
             for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
                 View fade = findViewById(id);

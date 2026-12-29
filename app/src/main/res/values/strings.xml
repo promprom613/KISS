@@ -368,4 +368,8 @@
     <string name="no">No</string>
     <string name="range_preference_clamped">Value clamped to %1$d…%2$d</string>
     <string name="range_preference_invalid">Please enter a valid number</string>
+    <string name="p3x_other" translatable="false">Other profile apps</string>
+    <string name="p3x_other_add" translatable="false">Add to special profile apps</string>
+    <string name="p3x_other_remove" translatable="false">Remove from special profile apps</string>
+    <string name="p3x_other_empty" translatable="false">Long-press an app and add it first</string>
 </resources>

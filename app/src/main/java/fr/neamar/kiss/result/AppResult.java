@@ -105,10 +105,16 @@ public class AppResult extends ResultWithTags<AppPojo> {
         return pojo.getPackageKey();
     }
 
+    private boolean p3xIsOther(Context context) {
+        return androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .getStringSet("p3x-other", java.util.Collections.emptySet()).contains(pojo.id);
+    }
+
     @Override
     protected void buildPopupMenu(Context context, ArrayAdapter<ListPopup.Item> adapter) {
         super.buildPopupMenu(context, adapter);
 
+        adapter.add(new ListPopup.Item(context, p3xIsOther(context) ? R.string.p3x_other_remove : R.string.p3x_other_add));
         adapter.add(new ListPopup.Item(context, R.string.menu_exclude));
         adapter.add(new ListPopup.Item(context, R.string.menu_app_rename));
         if (!pojo.isDisabled()) {
@@ -143,7 +149,18 @@ public class AppResult extends ResultWithTags<AppPojo> {
 
     @Override
     protected boolean popupMenuClickHandler(final Context context, final RecordAdapter parent, int stringId, View parentView) {
-        if (stringId == R.string.menu_app_details) {
+        if (stringId == R.string.p3x_other_add || stringId == R.string.p3x_other_remove) {
+            android.content.SharedPreferences p = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
+            java.util.Set<String> other = new java.util.HashSet<>(p.getStringSet("p3x-other", java.util.Collections.emptySet()));
+            if (!other.remove(pojo.id)) {
+                other.add(pojo.id);
+            }
+            p.edit().putStringSet("p3x-other", other).apply();
+            if (context instanceof fr.neamar.kiss.MainActivity) {
+                ((fr.neamar.kiss.MainActivity) context).updateSearchRecords();
+            }
+            return true;
+        } else if (stringId == R.string.menu_app_details) {
             launchAppDetails(context);
             return true;
         } else if (stringId == R.string.menu_app_store) {
