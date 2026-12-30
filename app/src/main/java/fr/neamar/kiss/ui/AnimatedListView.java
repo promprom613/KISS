@@ -1,15 +1,90 @@
 package fr.neamar.kiss.ui;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
+import android.widget.AdapterView;
 
 import java.util.HashMap;
 
 public class AnimatedListView extends BlockableListView {
 
     protected final HashMap<Long, ItemInfo> mItemMap = new HashMap<>();
+
+    public interface P3xLongClick {
+        void onLongClick(int position, View v);
+    }
+
+    private P3xLongClick p3xLongClick;
+    private float p3xDownX, p3xDownY;
+    private boolean p3xLongDone;
+    private int p3xTouchSlop = -1;
+    private final Runnable p3xLongRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (p3xLongDone || p3xLongClick == null) return;
+            int pos = pointToPosition((int) p3xDownX, (int) p3xDownY);
+            if (pos == AdapterView.INVALID_POSITION) return;
+            View child = getChildAt(pos - getFirstVisiblePosition());
+            if (child == null) return;
+            p3xLongDone = true;
+            p3xCancelTouch();
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            p3xLongClick.onLongClick(pos, child);
+        }
+    };
+
+    public void setP3xLongClick(P3xLongClick l) {
+        this.p3xLongClick = l;
+    }
+
+    public boolean isP3xLongDone() {
+        return p3xLongDone;
+    }
+
+    private void p3xCancelTouch() {
+        MotionEvent cancel = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, p3xDownX, p3xDownY, 0);
+        super.onTouchEvent(cancel);
+        cancel.recycle();
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            p3xLongDone = false;
+            p3xDownX = ev.getX();
+            p3xDownY = ev.getY();
+            if (p3xTouchSlop < 0) {
+                p3xTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            }
+            removeCallbacks(p3xLongRunnable);
+            postDelayed(p3xLongRunnable, 300);
+            return super.onTouchEvent(ev);
+        }
+        if (p3xLongDone) {
+            return true;
+        }
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (Math.abs(ev.getX() - p3xDownX) > p3xTouchSlop || Math.abs(ev.getY() - p3xDownY) > p3xTouchSlop) {
+                removeCallbacks(p3xLongRunnable);
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            removeCallbacks(p3xLongRunnable);
+        }
+        return super.onTouchEvent(ev);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(p3xLongRunnable);
+        super.onDetachedFromWindow();
+    }
 
     public AnimatedListView(Context context) {
         super(context);

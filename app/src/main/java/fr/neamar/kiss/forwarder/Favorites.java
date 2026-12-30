@@ -11,9 +11,12 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.provider.ContactsContract;
 import android.util.Pair;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -174,6 +177,11 @@ public class Favorites extends Forwarder {
         }
 
         @Override
+        public boolean isLongPressDragEnabled() {
+            return false;
+        }
+
+        @Override
         public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
             int dragFlags = ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT;
             return makeMovementFlags(dragFlags, 0);
@@ -232,8 +240,59 @@ public class Favorites extends Forwarder {
         favoriteAdapter.setOnItemLongClickListener(this::onLongClick);
 
         ItemTouchHelper.Callback callback = new ItemMoveCallback(favoriteAdapter);
-        ItemTouchHelper touchHelper = new ItemTouchHelper(callback);
+        final ItemTouchHelper touchHelper = new ItemTouchHelper(callback);
         touchHelper.attachToRecyclerView(mainActivity.favoritesBar);
+        mainActivity.favoritesBar.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
+        final RecyclerView p3xFavRv = mainActivity.favoritesBar;
+        final int p3xFavSlop = ViewConfiguration.get(mainActivity).getScaledTouchSlop();
+        p3xFavRv.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
+            private float p3xX, p3xY;
+            private boolean p3xPending;
+            private final Runnable p3xRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (!p3xPending) return;
+                    p3xPending = false;
+                    View child = p3xFavRv.findChildViewUnder(p3xX, p3xY);
+                    if (child == null) return;
+                    RecyclerView.ViewHolder vh = p3xFavRv.getChildViewHolder(child);
+                    if (vh == null) return;
+                    child.cancelLongPress();
+                    child.setPressed(false);
+                    touchHelper.startDrag(vh);
+                }
+            };
+
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    p3xX = e.getX();
+                    p3xY = e.getY();
+                    p3xPending = true;
+                    p3xFavRv.removeCallbacks(p3xRunnable);
+                    p3xFavRv.postDelayed(p3xRunnable, 300);
+                } else if (action == MotionEvent.ACTION_MOVE) {
+                    if (p3xPending && (Math.abs(e.getX() - p3xX) > p3xFavSlop || Math.abs(e.getY() - p3xY) > p3xFavSlop)) {
+                        p3xPending = false;
+                        p3xFavRv.removeCallbacks(p3xRunnable);
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    p3xPending = false;
+                    p3xFavRv.removeCallbacks(p3xRunnable);
+                }
+                return false;
+            }
+
+            @Override
+            public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+            }
+
+            @Override
+            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+            }
+        });
 
         mainActivity.favoritesBar.setAdapter(favoriteAdapter);
 

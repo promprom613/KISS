@@ -278,7 +278,11 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         this.list.setAdapter(this.adapter);
 
         this.list.setOnItemClickListener((parent, v, position, id) -> adapter.onClick(position, v));
+        this.list.setP3xLongClick((pos, v) -> adapter.onLongClick(pos, v));
         this.list.setOnItemLongClickListener((parent, v, pos, id) -> {
+            if (list.isP3xLongDone()) {
+                return true;
+            }
             adapter.onLongClick(pos, v);
             return true;
         });
@@ -800,6 +804,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     }
 
     private int p3xLeft, p3xRight, p3xBottom;
+    private int p3xListOverScroll = -1;
     /** True while the list shows only the "other profile apps" */
     public boolean p3xOther = false;
     private float p3xDownX, p3xDownY;
@@ -862,7 +867,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     private boolean p3xSideClose(MotionEvent ev) {
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            p3xSideTap = mPopup == null && isViewingAllApps() && !p3xLandscape()
+            p3xSideTap = mPopup == null && isViewingAllApps()
                     && ev.getX() > getWindow().getDecorView().getWidth() * 0.75f;
             p3xDownX = ev.getX();
             p3xDownY = ev.getY();
@@ -939,8 +944,13 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             lp.setMarginStart(0);
             lp.setMarginEnd(0);
             int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.18f);
+            int p3xTop = getResources().getDisplayMetrics().heightPixels / 2;
+            if (p3xListOverScroll < 0) {
+                p3xListOverScroll = list.getOverScrollMode();
+            }
+            list.setOverScrollMode(View.OVER_SCROLL_NEVER);
             list.setClipToPadding(false);
-            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), height, p3xRight, height / 4);
+            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), p3xTop, p3xRight, height / 4);
             for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
                 View fade = findViewById(id);
                 fade.getLayoutParams().height = height;
@@ -951,6 +961,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             lp.setMarginStart(p3xLeft);
             lp.setMarginEnd(p3xRight);
             list.setPadding(0, 0, 0, 0);
+            if (p3xListOverScroll >= 0) {
+                list.setOverScrollMode(p3xListOverScroll);
+            }
         }
         result.setLayoutParams(lp);
     }
