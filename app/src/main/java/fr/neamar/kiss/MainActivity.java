@@ -828,7 +828,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     private static boolean p3xColdStart = true;
     public boolean p3xBootKeyboard = false;
-    private boolean p3xHeavyPending = false;
+    public boolean p3xHeavyPending = false;
     private int p3xLeft, p3xRight, p3xBottom;
     private int p3xListOverScroll = -1;
     /** True while the list shows only the "other profile apps" */
