@@ -183,6 +183,12 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
+        if (p3xColdStart) {
+            p3xColdStart = false;
+            p3xBootKeyboard = true;
+            p3xHeavyPending = true;
+        }
+
         /*
          * Initialize all forwarders
          */
@@ -198,6 +204,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         mReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                if (p3xHeavyPending) {
+                    return;
+                }
                 if (REFRESH_FAVORITES.equals(intent.getAction())) {
                     onFavoriteChange();
                     if (prefs.getBoolean("exclude-favorites-history", false)) {
@@ -212,9 +221,6 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
                         Log.v(TAG, "All providers are done loading.");
 
                         displayLoader(false);
-
-                        // Run GC once to free all the garbage accumulated during provider initialization
-                        System.gc();
                     }
                     // New provider might mean new favorites
                     onFavoriteChange();
@@ -378,18 +384,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
          */
         forwarderManager.onCreate();
 
-        if (p3xColdStart) {
-            p3xColdStart = false;
-            p3xBootKeyboard = true;
-            p3xHeavyPending = true;
+        if (p3xBootKeyboard) {
             searchEditText.post(this::showKeyboard);
-            searchEditText.postDelayed(() -> {
-                if (p3xHeavyPending) {
-                    p3xHeavyPending = false;
-                    p3xBootKeyboard = false;
-                    p3xRunHeavyResume();
-                }
-            }, 600);
+            searchEditText.postDelayed(this::p3xFinishBoot, 1200);
         }
     }
 
@@ -880,12 +877,11 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     }
 
     private int p3xMenuIconRes(int id) {
-        if (id == R.id.preferences) return android.R.drawable.ic_menu_preferences;
-        if (id == R.id.p3x_other) return android.R.drawable.ic_menu_myplaces;
-        if (id == R.id.add_widget) return android.R.drawable.ic_menu_add;
-        if (id == R.id.settings) return android.R.drawable.ic_menu_manage;
-        if (id == R.id.private_space) return android.R.drawable.ic_lock_lock;
-        return android.R.drawable.ic_menu_more;
+        if (id == R.id.p3x_other) return R.drawable.p3x_ic_other;
+        if (id == R.id.add_widget) return R.drawable.p3x_ic_add;
+        if (id == R.id.settings) return R.drawable.p3x_ic_settings;
+        if (id == R.id.private_space) return R.drawable.p3x_ic_private;
+        return R.drawable.p3x_ic_other;
     }
 
     private void p3xShowMenu(Menu menu) {
@@ -936,7 +932,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             }
             iv.setColorFilter(0xFFFFFFFF);
             iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int p = p3xDp(10);
+            int p = p3xDp(7);
             iv.setPadding(p, p, p, p);
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(cell, cell);
             lp.setMargins(gap, gap, gap, gap);
@@ -1211,18 +1207,23 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         if (hasFocus) {
             requestSearchFocusIfNeeded();
             if (p3xHeavyPending) {
-                p3xHeavyPending = false;
-                p3xBootKeyboard = false;
-                searchEditText.post(this::p3xRunHeavyResume);
+                searchEditText.postDelayed(this::p3xFinishBoot, 700);
             }
         }
     }
 
-    private void p3xRunHeavyResume() {
-        if (KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
-            displayLoader(false);
-            onFavoriteChange();
+    private void p3xFinishBoot() {
+        if (!p3xHeavyPending) {
+            return;
         }
+        p3xHeavyPending = false;
+        p3xBootKeyboard = false;
+        p3xRunHeavyResume();
+    }
+
+    private void p3xRunHeavyResume() {
+        displayLoader(false);
+        onFavoriteChange();
         if (isViewingAllApps()) {
             displayKissBar(false);
         } else {
@@ -1356,6 +1357,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     public void onKeyboardVisibilityChanged(boolean keyboardIsVisible) {
         systemUiVisibilityHelper.onKeyboardVisibilityChanged(keyboardIsVisible);
+        if (keyboardIsVisible && p3xHeavyPending) {
+            searchEditText.postDelayed(this::p3xFinishBoot, 50);
+        }
         showHistoryWithKeyboard(keyboardIsVisible);
     }
 

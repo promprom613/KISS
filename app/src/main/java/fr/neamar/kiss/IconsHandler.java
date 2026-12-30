@@ -214,7 +214,11 @@ public class IconsHandler {
         if (useCache) {
             Drawable.ConstantState memState = p3xMemCache.get(cacheKey);
             if (memState != null) {
-                return memState.newDrawable(ctx.getResources());
+                Drawable p3xD = memState.newDrawable(ctx.getResources());
+                if (p3xD instanceof BitmapDrawable) {
+                    ((BitmapDrawable) p3xD).setFilterBitmap(true);
+                }
+                return p3xD;
             }
             Drawable cacheIcon = cacheGetDrawable(cacheKey);
             if (cacheIcon != null) {
@@ -468,7 +472,9 @@ public class IconsHandler {
         try (FileInputStream fis = new FileInputStream(cacheGetFileName(key))) {
             Bitmap bitmap = BitmapFactory.decodeStream(fis);
             if (bitmap != null) {
-                return new BitmapDrawable(this.ctx.getResources(), bitmap);
+                BitmapDrawable bd = new BitmapDrawable(this.ctx.getResources(), bitmap);
+                bd.setFilterBitmap(true);
+                return bd;
             } else {
                 Log.w(TAG, "Unable to get drawable from cache for " + key);
             }
@@ -518,7 +524,12 @@ public class IconsHandler {
      */
     public Drawable p3xPeek(ComponentName name, UserHandle userHandle) {
         Drawable.ConstantState cs = p3xMemCache.get(AppPojo.getComponentName(name.getPackageName(), name.getClassName(), userHandle));
-        return cs == null ? null : cs.newDrawable(ctx.getResources());
+        if (cs == null) return null;
+        Drawable d = cs.newDrawable(ctx.getResources());
+        if (d instanceof BitmapDrawable) {
+            ((BitmapDrawable) d).setFilterBitmap(true);
+        }
+        return d;
     }
 
     private void p3xMemPut(String key, Drawable d) {

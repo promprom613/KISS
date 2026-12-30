@@ -312,6 +312,9 @@ public class Favorites extends Forwarder {
     private String p3xFavSig = "";
 
     public void onFavoriteChange() {
+        if (mainActivity.p3xHeavyPending) {
+            return;
+        }
         List<Pojo> favoritesPojo = KissApplication.getApplication(mainActivity).getDataHandler().getFavorites();
         List<String> newIds = new ArrayList<>(favoritesPojo.size());
         for (Pojo pojo : favoritesPojo) {
