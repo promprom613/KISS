@@ -31,6 +31,10 @@ public class ListPopup extends PopupWindow {
         // prom3x: black, rounded, no animation
         setBackgroundDrawable(ContextCompat.getDrawable(context, fr.neamar.kiss.R.drawable.p3x_round));
         setAnimationStyle(0);
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            setEnterTransition(null);
+            setExitTransition(null);
+        }
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         ScrollView scrollView = new ScrollView(context);
@@ -190,6 +194,13 @@ public class ListPopup extends PopupWindow {
         }
 
         showAsDropDown(anchor, xOffset, yOffset);
+        if (mSystemUiVisibilityHelper != null) {
+            mSystemUiVisibilityHelper.copyVisibility(getContentView());
+            View p3xRoot = getContentView().getRootView();
+            if (p3xRoot != null) {
+                mSystemUiVisibilityHelper.copyVisibility(p3xRoot);
+            }
+        }
     }
 
     public interface OnItemClickListener {

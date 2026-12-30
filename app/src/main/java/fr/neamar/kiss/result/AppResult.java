@@ -81,6 +81,37 @@ public class AppResult extends ResultWithTags<AppPojo> {
 
         displayNotificationDot(context, view, false);
 
+        boolean p3xLib = context instanceof fr.neamar.kiss.MainActivity
+                && ((fr.neamar.kiss.MainActivity) context).isViewingAllApps();
+        float p3xD = context.getResources().getDisplayMetrics().density;
+        android.util.TypedValue p3xTv = new android.util.TypedValue();
+        int p3xBaseIcon = (int) (48 * p3xD);
+        if (context.getTheme().resolveAttribute(R.attr.resultIconSize, p3xTv, true)) {
+            p3xBaseIcon = p3xTv.resourceId != 0 ? context.getResources().getDimensionPixelSize(p3xTv.resourceId) : p3xTv.data;
+        }
+        int p3xBaseHeight = (int) (56 * p3xD);
+        if (context.getTheme().resolveAttribute(R.attr.resultHeight, p3xTv, true)) {
+            p3xBaseHeight = p3xTv.resourceId != 0 ? context.getResources().getDimensionPixelSize(p3xTv.resourceId) : p3xTv.data;
+        }
+        ViewGroup p3xIconBox = (ViewGroup) appIcon.getParent();
+        ViewGroup.LayoutParams p3xIlp = p3xIconBox.getLayoutParams();
+        int p3xIconSize = p3xLib ? Math.round(p3xBaseIcon * 1.2f) : p3xBaseIcon;
+        if (p3xIlp.width != p3xIconSize || p3xIlp.height != p3xIconSize) {
+            p3xIlp.width = p3xIconSize;
+            p3xIlp.height = p3xIconSize;
+            p3xIconBox.setLayoutParams(p3xIlp);
+        }
+        ViewGroup.LayoutParams p3xVlp = view.getLayoutParams();
+        int p3xRowH = p3xLib ? Math.round(p3xBaseHeight * 1.2f) : p3xBaseHeight;
+        if (p3xVlp != null && p3xVlp.height != p3xRowH) {
+            p3xVlp.height = p3xRowH;
+            view.setLayoutParams(p3xVlp);
+        }
+        int p3xPadL = p3xLib ? (int) (2 * p3xD) : context.getResources().getDimensionPixelSize(R.dimen.result_margin_left);
+        if (view.getPaddingLeft() != p3xPadL) {
+            view.setPadding(p3xPadL, view.getPaddingTop(), view.getPaddingRight(), view.getPaddingBottom());
+        }
+
         return view;
     }
 

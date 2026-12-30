@@ -620,6 +620,27 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
     @Override
     public boolean onTouch(View view, MotionEvent event) {
+        if (p3xInBottomSection(event)) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                p3xBottomDownX = event.getRawX();
+                p3xBottomDownY = event.getRawY();
+                p3xBottomTap = true;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+                if (Math.abs(event.getRawX() - p3xBottomDownX) > slop || Math.abs(event.getRawY() - p3xBottomDownY) > slop) {
+                    p3xBottomTap = false;
+                }
+            } else if (action == MotionEvent.ACTION_UP) {
+                if (p3xBottomTap && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout()) {
+                    showKeyboard();
+                }
+                p3xBottomTap = false;
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                p3xBottomTap = false;
+            }
+            return true;
+        }
         if (forwarderManager.onTouch(view, event)) {
             return true;
         }
@@ -828,40 +849,115 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
     }
 
     private boolean p3xSideTap;
+    private float p3xBottomDownX, p3xBottomDownY;
+    private boolean p3xBottomTap;
+
+    private boolean p3xInBottomSection(MotionEvent ev) {
+        if (isViewingAllApps()) return false;
+        int[] loc = new int[2];
+        int top = Integer.MAX_VALUE;
+        View fav = favoritesBar;
+        View search = findViewById(R.id.searchEditLayout);
+        if (fav != null && fav.isShown()) {
+            fav.getLocationOnScreen(loc);
+            top = Math.min(top, loc[1]);
+        }
+        if (search != null && search.isShown()) {
+            search.getLocationOnScreen(loc);
+            top = Math.min(top, loc[1]);
+        }
+        if (top == Integer.MAX_VALUE) return false;
+        top -= p3xDp(16);
+        return ev.getRawY() >= top;
+    }
+
+    private int p3xMenuIconRes(int id) {
+        if (id == R.id.preferences) return android.R.drawable.ic_menu_preferences;
+        if (id == R.id.p3x_other) return android.R.drawable.ic_menu_myplaces;
+        if (id == R.id.add_widget) return android.R.drawable.ic_menu_add;
+        if (id == R.id.settings) return android.R.drawable.ic_menu_manage;
+        if (id == R.id.private_space) return android.R.drawable.ic_lock_lock;
+        return android.R.drawable.ic_menu_more;
+    }
 
     private void p3xShowMenu(Menu menu) {
+        java.util.ArrayList<MenuItem> p3xItems = new java.util.ArrayList<>();
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItem item = menu.getItem(i);
+            if (!item.isVisible() || item.getItemId() == R.id.wallpaper) continue;
+            p3xItems.add(item);
+        }
+        if (p3xItems.isEmpty()) return;
+
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setPadding(0, p3xDp(10), 0, p3xDp(10));
-        box.setBackgroundResource(R.drawable.p3x_round);
-        for (int i = 0; i < menu.size(); i++) {
-            final MenuItem item = menu.getItem(i);
-            if (!item.isVisible()) {
-                continue;
+        dialog.setCanceledOnTouchOutside(true);
+
+        android.widget.FrameLayout outer = new android.widget.FrameLayout(this);
+        int margin = p3xDp(12);
+        outer.setPadding(margin, margin, margin, margin);
+
+        android.widget.FrameLayout circle = new android.widget.FrameLayout(this);
+        int size = p3xDp(p3xItems.size() > 4 ? 236 : 210);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(0xFF000000);
+        bg.setStroke(p3xDp(1), 0xFF333333);
+        circle.setBackground(bg);
+
+        android.widget.LinearLayout cols = new android.widget.LinearLayout(this);
+        cols.setOrientation(android.widget.LinearLayout.VERTICAL);
+        cols.setGravity(android.view.Gravity.CENTER);
+        int cell = p3xDp(p3xItems.size() > 4 ? 54 : 62);
+        int gap = p3xDp(p3xItems.size() > 4 ? 3 : 5);
+        android.widget.LinearLayout row = null;
+        for (int i = 0; i < p3xItems.size(); i++) {
+            if (i % 2 == 0) {
+                row = new android.widget.LinearLayout(this);
+                row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER);
+                cols.addView(row);
             }
-            android.widget.TextView row = new android.widget.TextView(this);
-            row.setText(item.getTitle());
-            row.setTextColor(0xFFFFFFFF);
-            row.setTextSize(17);
-            row.setPadding(p3xDp(24), p3xDp(13), p3xDp(24), p3xDp(13));
-            row.setOnClickListener(v -> {
+            final MenuItem item = p3xItems.get(i);
+            ImageView iv = new ImageView(this);
+            android.graphics.drawable.Drawable d = item.getIcon();
+            if (d != null) {
+                iv.setImageDrawable(d);
+            } else {
+                iv.setImageResource(p3xMenuIconRes(item.getItemId()));
+            }
+            iv.setColorFilter(0xFFFFFFFF);
+            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int p = p3xDp(10);
+            iv.setPadding(p, p, p, p);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(cell, cell);
+            lp.setMargins(gap, gap, gap, gap);
+            iv.setLayoutParams(lp);
+            iv.setContentDescription(item.getTitle());
+            iv.setOnClickListener(v -> {
                 dialog.dismiss();
                 onOptionsItemSelected(item);
             });
-            box.addView(row);
+            row.addView(iv);
         }
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.addView(box);
-        dialog.setContentView(scroll);
+        android.widget.FrameLayout.LayoutParams colsLp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER);
+        circle.addView(cols, colsLp);
+        outer.addView(circle, new android.widget.FrameLayout.LayoutParams(size, size));
+        dialog.setContentView(outer);
+
         android.view.Window window = dialog.getWindow();
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setWindowAnimations(0);
+        window.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.END);
         dialog.show();
-        window.setLayout(Math.min(p3xDp(340), (int) (getResources().getDisplayMetrics().widthPixels * 0.87f)),
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        window.setLayout(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (systemUiVisibilityHelper != null) {
+            systemUiVisibilityHelper.copyVisibility(window.getDecorView());
+        }
     }
 
     private boolean p3xSideClose(MotionEvent ev) {
@@ -896,7 +992,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             p3xSwiped = false;
             p3xDownX = ev.getX();
             p3xDownY = ev.getY();
-            p3xTracking = p3xOnHome() && !p3xInside(favoritesBar, ev) && !p3xInside(findViewById(R.id.searchEditLayout), ev);
+            p3xTracking = p3xOnHome() && !p3xInBottomSection(ev);
             return false;
         }
         if (p3xSwiped) {
@@ -950,7 +1046,7 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
             }
             list.setOverScrollMode(View.OVER_SCROLL_NEVER);
             list.setClipToPadding(false);
-            list.setPadding(p3xLeft + (p3xLandscape() ? p3xDp(32) : 0), p3xTop, p3xRight, height / 4);
+            list.setPadding((p3xLandscape() ? p3xDp(32) : 0), p3xTop, p3xRight, height / 4);
             for (int id : new int[]{R.id.fadeTop, R.id.fadeBottom}) {
                 View fade = findViewById(id);
                 fade.getLayoutParams().height = height;
