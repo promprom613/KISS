@@ -243,7 +243,7 @@ public class ExperienceTweaks extends Forwarder {
 
         // set matching softInputMode for main window of activity depending on settings
         // see https://developer.android.com/develop/ui/views/touch-and-input/keyboard-input/visibility#ShowOnStart
-        if (shouldShowKeyboard()) {
+        if (shouldShowKeyboard() || mainActivity.p3xBootKeyboard) {
             // Display keyboard by default for main window of activity
             mainActivity.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             // Display keyboard

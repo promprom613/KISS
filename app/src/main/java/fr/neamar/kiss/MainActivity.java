@@ -377,6 +377,20 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
          * Defer everything else to the forwarders
          */
         forwarderManager.onCreate();
+
+        if (p3xColdStart) {
+            p3xColdStart = false;
+            p3xBootKeyboard = true;
+            p3xHeavyPending = true;
+            searchEditText.post(this::showKeyboard);
+            searchEditText.postDelayed(() -> {
+                if (p3xHeavyPending) {
+                    p3xHeavyPending = false;
+                    p3xBootKeyboard = false;
+                    p3xRunHeavyResume();
+                }
+            }, 600);
+        }
     }
 
     @Override
@@ -431,17 +445,8 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
         dismissPopup();
 
-        if (KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
-            displayLoader(false);
-            onFavoriteChange();
-        }
-
-        // We need to update the history in case an external event created new items
-        // (for instance, installed a new app, got a phone call or simply clicked on a favorite)
-        updateSearchRecords(false, searchEditText.getText().toString());
-
-        if (isViewingAllApps()) {
-            displayKissBar(false);
+        if (!p3xHeavyPending) {
+            p3xRunHeavyResume();
         }
 
         forwarderManager.onResume();
@@ -824,6 +829,9 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
         forwarderManager.onDisplayKissBar(display);
     }
 
+    private static boolean p3xColdStart = true;
+    public boolean p3xBootKeyboard = false;
+    private boolean p3xHeavyPending = false;
     private int p3xLeft, p3xRight, p3xBottom;
     private int p3xListOverScroll = -1;
     /** True while the list shows only the "other profile apps" */
@@ -1202,6 +1210,23 @@ public class MainActivity extends AppCompatActivity implements QueryInterface, K
 
         if (hasFocus) {
             requestSearchFocusIfNeeded();
+            if (p3xHeavyPending) {
+                p3xHeavyPending = false;
+                p3xBootKeyboard = false;
+                searchEditText.post(this::p3xRunHeavyResume);
+            }
+        }
+    }
+
+    private void p3xRunHeavyResume() {
+        if (KissApplication.getApplication(this).getDataHandler().isAllProvidersLoaded()) {
+            displayLoader(false);
+            onFavoriteChange();
+        }
+        if (isViewingAllApps()) {
+            displayKissBar(false);
+        } else {
+            updateSearchRecords(false, searchEditText.getText().toString());
         }
     }
 

@@ -18,7 +18,7 @@ public class KissApplication extends Application {
      * Number of ms to wait, after a click occurred, to record a launch
      * Setting this value to 0 removes all animations
      */
-    public static final int TOUCH_DELAY = 120;
+    public static final int TOUCH_DELAY = 60;
     private volatile DataHandler dataHandler;
     private volatile RootHandler rootHandler;
     private volatile IconsHandler iconsPackHandler;

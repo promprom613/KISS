@@ -309,8 +309,19 @@ public class Favorites extends Forwarder {
         onFavoriteChange();
     }
 
+    private String p3xFavSig = "";
+
     public void onFavoriteChange() {
         List<Pojo> favoritesPojo = KissApplication.getApplication(mainActivity).getDataHandler().getFavorites();
+        List<String> newIds = new ArrayList<>(favoritesPojo.size());
+        for (Pojo pojo : favoritesPojo) {
+            newIds.add(pojo.getFavoriteId());
+        }
+        String sig = newIds.toString() + "#" + fr.neamar.kiss.IconsHandler.p3xIconVersion;
+        if (sig.equals(p3xFavSig)) {
+            return;
+        }
+        p3xFavSig = sig;
         int favSize = favoritesPojo.size();
 
         RecyclerView favoritesBar = mainActivity.favoritesBar;

@@ -99,6 +99,10 @@ public class AnimatedListView extends BlockableListView {
     }
 
     public void prepareChangeAnim() {
+        // prom3x: animations disabled, skip bookkeeping
+        if (true) {
+            return;
+        }
         mItemMap.clear();
 
         // store positions before the update

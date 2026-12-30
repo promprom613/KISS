@@ -510,7 +510,8 @@ public class IconsHandler {
         return dir;
     }
 
-    private final LruCache<String, Drawable.ConstantState> p3xMemCache = new LruCache<>(400);
+    public static int p3xIconVersion = 0;
+    private final LruCache<String, Drawable.ConstantState> p3xMemCache = new LruCache<>(2048);
 
     /**
      * prom3x: memory cache only, never blocks. Null if not cached yet.
@@ -532,6 +533,7 @@ public class IconsHandler {
      */
     private void cacheClear() {
         p3xMemCache.evictAll();
+        p3xIconVersion++;
         synchronized (this) {
             TagDummyResult.resetShape();
             customIconIds = null;
